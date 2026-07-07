@@ -609,7 +609,16 @@ To prevent package from being installed or uninstalled set the variable
     (setq package-quickstart t)
     (load (file-name-sans-extension package-quickstart-file) t nil nil t))
   ;; install and/or uninstall packages
-  (when spacemacs-sync-packages
+  ;; When package syncing is disabled (e.g. `--no-package-sync'), we still need
+  ;; `package-alist' populated so that `configuration-layer//configure-packages'
+  ;; can activate installed packages and put them on the `load-path'. Normally
+  ;; this happens as a side effect of the install/uninstall step below, but that
+  ;; step is skipped when not syncing. `package-initialize' does it offline
+  ;; (no ELPA archive refresh, no network), which is exactly the fast path we
+  ;; want at startup.
+  (if (not spacemacs-sync-packages)
+      (unless package--initialized
+        (package-initialize 'no-activate))
     (let ((packages
            (append
             ;; install used packages
